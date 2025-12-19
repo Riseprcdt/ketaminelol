@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ketamine - The Special Character Game</title>
+    <style>
+        /* CSS는 최소화하고, 게임의 기본적인 레이아웃과 특수문자의 시각적 요소를 담당합니다. */
+        body {
+            display: flex; /* Flexbox를 사용하여 화면 중앙 정렬 */
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh; /* 뷰포트 높이만큼 최소 높이 설정 */
+            margin: 0;
+            background-color: #000; /* 배경색은 검정 */
+            color: #eee; /* 기본 글자색은 연한 회색 */
+            font-family: monospace, 'Courier New', Courier; /* 특수문자를 잘 표현하는 모노스페이스 폰트 사용 */
+            overflow: hidden; /* 스크롤바가 생기지 않도록 함 */
+            flex-direction: column; /* 세로 방향으로 요소 정렬 */
+        }
+
+        #gameContainer {
+            position: relative; /* 자식 요소들의 절대 위치 지정을 위한 기준 */
+            width: 800px; /* 게임 영역의 너비 */
+            height: 600px; /* 게임 영역의 높이 */
+            border: 2px solid #555; /* 게임 테두리 */
+            overflow: hidden; /* 게임 영역을 벗어나는 요소는 숨김 */
+            background-color: #111; /* 게임 배경색 */
+            box-sizing: border-box; /* 패딩과 보더가 너비/높이에 포함되도록 설정 */
+        }
+
+        /* 시작 화면, 게임 오버 화면, How to Play 화면의 공통 스타일 */
+        #startScreen, #gameOverScreen, #howToPlayScreen {
+            position: absolute; /* 게임 컨테이너 위에 겹쳐지도록 절대 위치 지정 */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9); /* 반투명 검정색 배경 */
+            display: flex; /* Flexbox로 내부 요소 정렬 */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100; /* 다른 게임 요소들 위에 표시 */
+        }
+
+        #logo {
+            font-family: 'Times New Roman', serif; /* 고딕체 느낌을 위한 폰트 */
+            font-size: 6em; /* 큰 폰트 크기 */
+            color: #00ff00; /* 네온 그린 색상 */
+            text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00; /* 빛나는 효과 */
+            margin-bottom: 50px;
+        }
+
+        /* 게임 버튼 스타일 */
+        .game-button {
+            background-color: #333;
+            color: #eee;
+            border: 1px solid #777;
+            padding: 15px 30px;
+            margin: 10px;
+            cursor: pointer; /* 마우스 오버 시 포인터 변경 */
+            font-size: 1.5em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: background-color 0.2s, color 0.2s, border-color 0.2s; /* 부드러운 호버 효과 */
+        }
+
+        .game-button:hover {
+            background-color: #555;
+            color: #fff;
+            border-color: #fff;
+        }
+
+        /* 시작 화면 애니메이션 텍스트 스타일 */
+        #animatedText {
+            position: absolute;
+            top: 20px; /* 우측 상단 초기 위치 */
+            right: 20px;
+            color: #00ff00; /* 초록색 */
+            font-size: 1.5em;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+            animation: scaleAndMove 4s infinite alternate; /* 4초 동안 커졌다 작아지며 사선 이동, 무한 반복 */
+            z-index: 10; /* 다른 UI 요소들 위에 표시 */
+        }
+
+        /* 시작 화면 애니메이션 정의 */
+        @keyframes scaleAndMove {
+            0% {
+                transform: scale(1) translate(0, 0); /* 초기 크기와 위치 */
+                opacity: 0.7;
+            }
+            50% {
+                transform: scale(1.2) translate(-20px, 20px); /* 1.2배 커지고 왼쪽 아래로 20px 이동 */
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) translate(0, 0); /* 원래 크기와 위치로 돌아옴 */
+                opacity: 0.7;
+            }
+        }
+
+        /* How to Play 화면의 내용 스타일 */
+        #howToPlayScreen h2 {
+            color: #00ffff;
+            font-size: 3em;
+            margin-bottom: 30px;
+        }
+        #howToPlayScreen p {
+            font-size: 1.2em;
+            line-height: 1.5;
+            text-align: center;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        /* 점수판 및 체력바, 코인판 스타일 */
+        #scoreBoard {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.2em;
+            color: #00ff00; /* 녹색 */
+            z-index: 50; /* 게임 오브젝트 위에 표시 */
+        }
+
+        #healthBar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 1.2em;
+            color: #ff0000; /* 빨간색 */
+            z-index: 50;
+        }
+
+        #coinBoard {
+            position: absolute;
+            top: 40px; /* 체력바 아래에 배치 */
+            left: 10px;
+            font-size: 1.2em;
+            color: #ffff00; /* 노란색 */
+            z-index: 50;
+        }
+
+        /* 퀘스트 패널 스타일 */
+        #questPanel {
+            position: absolute;
+            bottom: 10px; /* 왼쪽 하단 */
+            left: 10px;
+            width: 250px;
+            background-color: rgba(30, 30, 30, 0.8);
+            border: 1px solid #777;
+            padding: 10px;
+            box-sizing: border-box;
+            color: #eee;
+            z-index: 50;
+            display: none; /* 초기에는 숨김 */
+        }
+        #questPanel h3 {
+            margin-top: 0;
+            margin-bottom: 5px;
+            color: #00ff00;
+            text-align: center;
+        }
+        #questPanel p {
+            font-size: 0.9em;
+            margin: 0;
+            padding-left: 5px;
+        }
+        #questPanel #questStatus {
+            font-style: italic;
+            color: #aaa;
+        }
+
+
+        /* 광고 패널 스타일 */
+        #adPanel {
+            position: absolute;
+            top: 40px; /* 점수판 아래에 배치 */
+            right: 10px;
+            width: 200px; /* 광고 패널 너비 */
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.7); /* 반투명 배경 */
+            border: 1px solid #555;
+            box-sizing: border-box;
+            text-align: center;
+            z-index: 50;
+            display: none; /* 초기에는 숨김 */
+        }
+
+        #adTitle {
+            color: yellow; /* 광고 제목 색상 */
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        #adContent {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            color: #eee;
+        }
+
+        #adRemoval {
+            color: red; /* 광고 제거 메시지 색상 */
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        /* 프리미엄 광고 패널 스타일 (우측 상단) */
+        #premiumAdPanel {
+            position: absolute;
+            top: 40px; /* 일반 광고 패널 바로 아래 */
+            right: 230px; /* 우측에 배치 */
+            width: 200px;
+            padding: 10px;
+            background-color: rgba(50, 0, 50, 0.7); /* 보라색 계열 배경 */
+            border: 1px solid #ff00ff; /* 자홍색 테두리 */
+            box-sizing: border-box;
+            text-align: center;
+            z-index: 50;
+            display: none; /* 초기에는 숨김 */
+        }
+        #premiumAdTitle {
+            color: yellow;
+            font-weight: bold;
+            font-size: 1.5em;
+            animation: pulseScale 1.5s infinite alternate; /* 커졌다 작아지는 애니메이션 */
+        }
+        #premiumAdValue {
+            color: #00ff00; /* 초록색 */
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-top: 5px;
+            animation: diagonalScale 2s infinite alternate; /* 사선 커졌다 작아지는 애니메이션 */
+        }
+        #premiumAdOffer {
+            color: #fff;
+            font-size: 0.8em;
+            margin-top: 10px;
+            line-height: 1.3;
+        }
+
+        /* 프리미엄 광고 제목 애니메이션 */
+        @keyframes pulseScale {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        /* 프리미엄 광고 가치 애니메이션 */
+        @keyframes diagonalScale {
+            0% { transform: scale(1) translate(0, 0); }
+            50% { transform: scale(1.1) translate(-5px, 5px); } /* 사선으로 커지며 이동 */
+            100% { transform: scale(1) translate(0, 0); }
+        }
+
+
+        /* 상점 패널 스타일 */
+        #shopPanel {
+            position: absolute;
+            top: 80px; /* 코인 보드 아래에 배치 */
+            left: 10px;
+            width: 180px; /* 상점 패널 너비 */
+            background-color: rgba(30, 30, 30, 0.8);
+            border: 1px solid #777;
+            padding: 10px;
+            box-sizing: border-box;
+            z-index: 50;
+            display: none; /* 초기에는 숨김 */
+        }
+        #shopPanel h3 {
+            margin-top: 0;
+            color: #00ff00;
+            text-align: center;
+        }
+        .shop-item-button {
+            display: block;
+            width: 100%;
+            background-color: #555;
+            color: #eee;
+            border: 1px solid #888;
+            padding: 8px 5px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            text-align: left;
+            transition: background-color 0.1s;
+        }
+        .shop-item-button:hover:not(:disabled) {
+            background-color: #777;
+        }
+        .shop-item-button:disabled {
+            color: #aaa;
+            background-color: #333;
+            cursor: not-allowed;
+            border-color: #555;
+        }
+        .shop-item-cost {
+            float: right; /* 코스트를 오른쪽에 정렬 */
+            color: #ffff00; /* 코인 색상 */
+        }
+
+
+        /* 모든 게임 오브젝트에 공통으로 적용되는 스타일 */
+        .game-object {
+            position: absolute; /* 게임 컨테이너 내에서 절대 위치 지정 */
+            font-size: 1.2em;
+            line-height: 1em; /* 문자가 지정된 공간을 차지하도록 높이 조정 */
+            white-space: pre; /* 특수문자의 공백을 유지 */
+            text-align: center; /* 특수문자를 중앙에 정렬 */
+            user-select: none; /* 드래그 방지 */
+            transition: color 0.1s ease-out; /* 플레이어 피격 시 깜빡임 효과를 위한 트랜지션 */
+        }
+
+        /* 각 게임 오브젝트 타입별 색상 */
+        .player { color: #00ffff; } /* 플레이어 (청록색) */
+        .wall { color: #888; } /* 벽 (회색) */
+        .enemy { color: #ff00ff; } /* 적 (자홍색/보라색) */
+        .bullet { color: #ffff00; } /* 총알 (노란색) */
+        .health { color: #00ff00; } /* 체력 아이템 (녹색 십자가) */
+        .player.invincible { color: #ff0000; } /* 무적 상태 플레이어 (빨간색) */
+
+
+        /* 게임 오버 화면 메시지 스타일 */
+        #gameOverScreen p {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #ff0000;
+            margin-bottom: 20px;
+        }
+
+        /* 광고 시청 후 부활 버튼 스타일 */
+        #watchAdForLifeButton {
+            background-color: #007bff; /* 파란색 버튼 */
+            border-color: #0056b3;
+            margin-top: 20px;
+            font-size: 1.2em;
+            padding: 12px 25px;
+            color: #fff;
+            display: none; /* 초기에는 숨김 */
+        }
+        #watchAdForLifeButton:hover {
+            background-color: #0056b3;
+            border-color: #003d80;
+        }
+        
+        /* 광고 디스플레이 화면 */
+        #adDisplayScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.95); /* 거의 불투명 */
+            display: none; /* 초기에는 숨김 */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200; /* 모든 것 위에 표시 */
+            color: #fff;
+            font-size: 4em; /* 매우 크게 */
+            text-align: center;
+            text-shadow: 0 0 10px yellow;
+        }
+
+
+        /* 배경음악 iframe 숨김 */
+        #bgMusic {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- 배경음악 (YouTube iframe 사용, 자동 재생 및 반복 재생) -->
+        <!-- 브라우저 정책에 따라 자동 재생이 제한될 수 있으며, 사용자가 페이지를 한 번 클릭해야 재생될 수 있습니다. -->
+        <iframe id="bgMusic" width="0" height="0" src="https://www.youtube.com/embed/fD30W2G1G7c?autoplay=1&loop=1&playlist=fD30W2G1G7c" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+
+        <!-- 시작 화면 -->
+        <div id="startScreen">
+            <h1 id="logo">Ketamine</h1> <!-- 게임 로고 -->
+            <button class="game-button" id="startGameButton">START GAME</button> <!-- 게임 시작 버튼 -->
+            <button class="game-button" id="howToPlayButton">HOW TO PLAY</button> <!-- 게임 방법 버튼 -->
+            <button class="game-button" id="quitGameButton">QUIT GAME</button> <!-- 게임 종료 버튼 -->
+            <div id="animatedText">이것은 정말 놀라운 최고의 게임인</div> <!-- 애니메이션 텍스트 -->
+        </div>
+
+        <!-- How to Play 화면 (처음에는 숨겨져 있음) -->
+        <div id="howToPlayScreen" style="display: none;">
+            <h2>HOW TO PLAY</h2>
+            <p>
+                당신은 우주선을 조종하여 미지의 공간에서 생존해야 합니다.<br><br>
+                <b>조작법:</b><br>
+                - WASD: 우주선 이동<br>
+                - 마우스 왼쪽 클릭: 총알 발사<br><br>
+                <b>목표:</b><br>
+                - 보라색 적(Ω, ζ, ¥)을 총으로 처치하여 점수와 코인을 획득하세요!<br>
+                - 코인으로 상점에서 체력, 공격 속도, 벽 목숨을 업그레이드할 수 있습니다.<br><br>
+                <b>주의사항:</b><br>
+                - 벽(█)에 닿으면 게임 오버됩니다. (벽 목숨 아이템이 있다면 1회 방어 가능)<br>
+                - 적에게 닿으면 체력이 감소합니다.<br>
+                - 체력(♥)이 모두 소진되면 게임 오버됩니다.<br>
+                - 초록색 십자가(✚) 아이템을 획득하면 체력이 최대치로 회복됩니다.<br><br>
+                최대한 오래 생존하고 높은 점수를 달성하세요!
+            </p>
+            <button class="game-button" id="backButton">BACK</button> <!-- 뒤로가기 버튼 -->
+        </div>
+
+        <!-- 게임 오버 화면 (처음에는 숨겨져 있음) -->
+        <div id="gameOverScreen" style="display: none;">
+            <p id="gameOverMessage"></p> <!-- 게임 오버 메시지 -->
+            <button class="game-button" id="restartGameButton">RESTART</button> <!-- 재시작 버튼 -->
+            <button class="game-button" id="watchAdForLifeButton">광고를 보시면 +1 목숨</button> <!-- 광고 시청 후 부활 버튼 -->
+        </div>
+
+        <div id="scoreBoard">점수: 0</div> <!-- 점수 표시 -->
+        <div id="healthBar">체력: ♥♥♥♥♥</div> <!-- 체력 표시 -->
+        <div id="coinBoard">코인: 0</div> <!-- 코인 표시 -->
+
+        <!-- 일반 광고 패널 -->
+        <div id="adPanel">
+            <div id="adTitle">광고</div>
+            <div id="adContent">nissan altima 는 매우 강력한, v6엔진 탑재</div>
+            <div id="adRemoval">광고를 제거하시려면 5000원 결제</div>
+        </div>
+
+        <!-- 프리미엄 광고 패널 -->
+        <div id="premiumAdPanel">
+            <div id="premiumAdTitle">파격할인!!!</div>
+            <div id="premiumAdValue">2000%가치!</div>
+            <div id="premiumAdOffer">19900원으로 광고제거, 체력 10배, 벽 제거!!!</div>
+        </div>
+
+        <!-- 상점 패널 -->
+        <div id="shopPanel">
+            <h3>상점</h3>
+            <button class="shop-item-button" id="buyHealth">체력 증가 +3 <span class="shop-item-cost" id="healthCost">50c</span></button>
+            <button class="shop-item-button" id="buyAttackSpeed">공격 속도 증가 <span class="shop-item-cost" id="attackSpeedCost">70c</span></button>
+            <button class="shop-item-button" id="buyExtraLife">벽 목숨 +1 <span class="shop-item-cost" id="extraLifeCost">100c</span></button>
+        </div>
+
+        <!-- 퀘스트 패널 -->
+        <div id="questPanel">
+            <h3>퀘스트</h3>
+            <p>1000000점 달성하기</p>
+            <p id="questStatus">클리어 가능 유무: 모름</p>
+        </div>
+        
+        <!-- 광고 시청 중 표시되는 화면 -->
+        <div id="adDisplayScreen">
+            <p>5초동안 닛산 알티마는 매우 강력한!!!</p>
+        </div>
+
+
+        <script>
+            // JavaScript 게임 로직 시작
+            
+            // --- 게임 설정 상수 ---
+            const GAME_WIDTH = 800; // 게임 영역 너비
+            const GAME_HEIGHT = 600; // 게임 영역 높이
+            const GRID_SIZE = 20; // 벽, 플레이어 등 격자 기반 오브젝트의 크기
+            const PLAYER_SIZE = GRID_SIZE; // 플레이어 크기
+            const ENEMY_SIZE = GRID_SIZE; // 적 크기
+            const HEALTH_SIZE = GRID_SIZE; // 체력 아이템 크기
+            const BULLET_SIZE = 10; // 총알 크기
+            const PLAYER_SPEED = 5; // 플레이어 이동 속도
+            const ENEMY_SPEED = 1; // 적 이동 속도
+            const BULLET_SPEED = 10; // 총알 이동 속도
+            const MAX_WALLS = 50; // 생성될 벽의 최대 개수
+            const MAX_HEALTH_PACKS = 2; // 생성될 체력 아이템의 최대 개수
+            const INVINCIBILITY_DURATION = 500; // 플레이어 무적 시간 (밀리초) - 적 피격 시 무적 지속 시간
+            const ENEMY_INCREASE_INTERVAL = 50; // 점수가 이 값만큼 오를 때마다 적의 최대 개수 1 증가
+            const PLAYER_SAFE_ZONE_RADIUS = 150; // 게임 시작 시 플레이어 주변에 오브젝트가 생성되지 않는 반경
+
+            // --- 게임 상태 변수 ---
+            let gameActive = false; // 게임 활성화 여부
+            let score = 0; // 현재 점수
+            let coins = 0; // 현재 코인
+            let currentMaxHealth = 5; // 현재 최대 체력 (상점 구매로 증가)
+            let health = currentMaxHealth; // 현재 체력
+            let currentBulletCooldown = 150; // 현재 총알 발사 쿨타임 (상점 구매로 감소)
+            let maxEnemies = 5; // 현재 적의 최대 개수 (점수 증가에 따라 증가)
+            let wallImmunityCharges = 0; // 벽 충돌 면역 횟수 (상점 구매로 증가)
+            let lastGameOverReason = ''; // 마지막 게임 오버의 원인을 저장 (벽/체력)
+
+            let player = { x: GAME_WIDTH / 2 - PLAYER_SIZE / 2, y: GAME_HEIGHT / 2 - PLAYER_SIZE / 2, dx: 0, dy: 0, element: null, isInvincible: false }; // 플레이어 객체 (위치, 이동 방향, HTML 요소, 무적 상태)
+            let walls = []; // 벽 오브젝트 배열
+            let enemies = []; // 적 오브젝트 배열
+            let bullets = []; // 총알 오브젝트 배열
+            let healthPacks = []; // 체력 아이템 오브젝트 배열
+            let lastShotTime = 0; // 마지막 총알 발사 시간
+            let animationFrameId; // requestAnimationFrame ID (게임 루프 제어용)
+
+            // --- DOM 요소 참조 ---
+            const gameContainer = document.getElementById('gameContainer');
+            const startScreen = document.getElementById('startScreen');
+            const howToPlayScreen = document.getElementById('howToPlayScreen'); // How to Play 화면
+            const gameOverScreen = document.getElementById('gameOverScreen');
+            const gameOverMessage = document.getElementById('gameOverMessage');
+            const scoreBoard = document.getElementById('scoreBoard');
+            const healthBar = document.getElementById('healthBar');
+            const coinBoard = document.getElementById('coinBoard'); // 코인 보드
+            const questPanel = document.getElementById('questPanel'); // 퀘스트 패널
+            const startGameButton = document.getElementById('startGameButton');
+            const howToPlayButton = document.getElementById('howToPlayButton'); // How to Play 버튼
+            const quitGameButton = document.getElementById('quitGameButton');
+            const backButton = document.getElementById('backButton'); // Back 버튼 (How to Play 화면용)
+            const restartGameButton = document.getElementById('restartGameButton');
+            const watchAdForLifeButton = document.getElementById('watchAdForLifeButton'); // 광고 시청 후 부활 버튼
+            const adDisplayScreen = document.getElementById('adDisplayScreen'); // 광고 표시 화면
+            const bgMusic = document.getElementById('bgMusic');
+            const animatedText = document.getElementById('animatedText'); // 시작 화면 애니메이션 텍스트 요소
+
+            const adPanel = document.getElementById('adPanel'); // 일반 광고 패널
+            const premiumAdPanel = document.getElementById('premiumAdPanel'); // 프리미엄 광고 패널
+            const shopPanel = document.getElementById('shopPanel'); // 상점 패널
+            const buyHealthButton = document.getElementById('buyHealth');
+            const healthCostSpan = document.getElementById('healthCost');
+            const buyAttackSpeedButton = document.getElementById('buyAttackSpeed');
+            const attackSpeedCostSpan = document.getElementById('attackSpeedCost');
+            const buyExtraLifeButton = document.getElementById('buyExtraLife');
+            const extraLifeCostSpan = document.getElementById('extraLifeCost');
+
+            // --- 상점 아이템 비용 및 레벨 ---
+            let healthUpgradeCost = 50;
+            let attackSpeedUpgradeCost = 70;
+            let extraLifeCost = 100;
+            let attackSpeedLevel = 0; // 공격 속도 레벨 (쿨타임 감소량)
+
+
+            // --- 키보드 상태 ---
+            const keys = { w: false, a: false, s: false, d: false }; // WASD 키의 눌림 상태 추적
+
+            // --- 게임 초기화 및 제어 ---
+
+            // 게임 시작 버튼 클릭 이벤트
+            startGameButton.addEventListener('click', () => {
+                startScreen.style.display = 'none'; // 시작 화면 숨김
+                shopPanel.style.display = 'block'; // 상점 패널 표시
+                adPanel.style.display = 'block'; // 일반 광고 패널 표시
+                premiumAdPanel.style.display = 'block'; // 프리미엄 광고 패널 표시
+                questPanel.style.display = 'block'; // 퀘스트 패널 표시
+                // 배경음악 재로드: 브라우저에 따라 사용자 상호작용 후 자동재생을 허용할 수 있도록 시도
+                bgMusic.src = "https://www.youtube.com/embed/fD30W2G1G7c?autoplay=1&loop=1&playlist=fD30W2G1G7c"; 
+                startGame(); // 게임 시작 함수 호출
+            });
+
+            // How to Play 버튼 클릭 이벤트
+            howToPlayButton.addEventListener('click', () => {
+                startScreen.style.display = 'none'; // 시작 화면 숨김
+                animatedText.style.display = 'none'; // 애니메이션 텍스트 숨김 (How to Play 화면에서는 보이지 않게)
+                howToPlayScreen.style.display = 'flex'; // How to Play 화면 표시
+            });
+
+            // Back 버튼 클릭 이벤트 (How to Play 화면에서)
+            backButton.addEventListener('click', () => {
+                howToPlayScreen.style.display = 'none'; // How to Play 화면 숨김
+                startScreen.style.display = 'flex'; // 시작 화면 다시 표시
+                animatedText.style.display = 'block'; // 애니메이션 텍스트 다시 표시
+            });
+
+            // 게임 종료 버튼 클릭 이벤트
+            quitGameButton.addEventListener('click', () => {
+                // 브라우저 보안 정책 상, 스크립트에서 직접 열지 않은 창은 닫히지 않을 수 있습니다.
+                // 사용자가 직접 탭을 닫아야 할 수도 있습니다.
+                window.close();
+            });
+
+            // 재시작 버튼 클릭 이벤트
+            restartGameButton.addEventListener('click', () => {
+                gameOverScreen.style.display = 'none'; // 게임 오버 화면 숨김
+                shopPanel.style.display = 'block'; // 상점 패널 표시
+                adPanel.style.display = 'block'; // 일반 광고 패널 표시
+                premiumAdPanel.style.display = 'block'; // 프리미엄 광고 패널 표시
+                questPanel.style.display = 'block'; // 퀘스트 패널 표시
+                startGame(); // 게임 시작 함수 호출 (재시작)
+            });
+
+            // 광고 시청 후 부활 버튼 클릭 이벤트
+            watchAdForLifeButton.addEventListener('click', () => {
+                gameOverScreen.style.display = 'none'; // 게임 오버 화면 숨김
+                adDisplayScreen.style.display = 'flex'; // 광고 표시 화면 활성화
+
+                setTimeout(() => { // 5초 후 광고 종료
+                    adDisplayScreen.style.display = 'none'; // 광고 화면 숨김
+                    wallImmunityCharges++; // 벽 목숨 1 증가
+                    resumeGame(); // 게임 재개
+                }, 5000);
+            });
+
+            // 게임 시작 로직
+            function startGame() {
+                resetGameState(); // 게임 상태 초기화
+                generateInitialGameElements(); // 초기 게임 요소 생성
+                player.isInvincible = false; // 게임 시작 시 무적 상태 초기화
+                player.element.classList.remove('invincible'); // 혹시 모를 잔여 상태 제거
+                gameActive = true; // 게임 활성화
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId); // 기존 게임 루프 중단 (혹시 모를 중복 방지)
+                }
+                gameLoop(); // 게임 루프 시작
+                updateShopButtons(); // 상점 버튼 상태 업데이트
+                watchAdForLifeButton.style.display = 'none'; // 부활 버튼 초기에는 숨김
+            }
+
+            // 게임 재개 로직 (광고 시청 후 부활)
+            function resumeGame() {
+                // 게임 상태는 이미 이전 상태로 유지되어 있으므로, 
+                // 필요한 UI만 업데이트하고 게임 루프를 다시 시작합니다.
+                gameActive = true;
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                gameLoop();
+                shopPanel.style.display = 'block'; // 상점 패널 다시 표시
+                adPanel.style.display = 'block'; // 일반 광고 패널 다시 표시
+                premiumAdPanel.style.display = 'block'; // 프리미엄 광고 패널 다시 표시
+                questPanel.style.display = 'block'; // 퀘스트 패널 다시 표시
+                player.isInvincible = false; // 혹시 모를 무적 상태 초기화 (광고 보고 돌아왔으니 다시 피격 가능)
+                player.element.classList.remove('invincible'); // 빨간색 표시 제거
+            }
+
+            // 게임 상태 초기화 로직
+            function resetGameState() {
+                score = 0; // 점수 0으로 초기화
+                coins = 0; // 코인 0으로 초기화
+                currentMaxHealth = 5; // 최대 체력 초기화
+                health = currentMaxHealth; // 체력 최대로 초기화
+                currentBulletCooldown = 150; // 총알 쿨타임 초기화
+                maxEnemies = 5; // 적의 최대 개수 초기화
+                wallImmunityCharges = 0; // 벽 충돌 면역 횟수 초기화
+                lastGameOverReason = ''; // 게임 오버 이유 초기화
+
+                healthUpgradeCost = 50; // 상점 비용 초기화
+                attackSpeedUpgradeCost = 70;
+                extraLifeCost = 100;
+                attackSpeedLevel = 0; // 공격 속도 레벨 초기화
+
+                player.x = GAME_WIDTH / 2 - PLAYER_SIZE / 2; // 플레이어 위치 초기화 (중앙)
+                player.y = GAME_HEIGHT / 2 - PLAYER_SIZE / 2;
+                player.dx = 0; // 플레이어 이동 방향 초기화
+                player.dy = 0;
+                player.isInvincible = false; // 무적 상태 초기화
+                if (player.element) { // 플레이어 HTML 요소가 이미 생성되어 있다면 무적 클래스 제거
+                    player.element.classList.remove('invincible');
+                }
+
+                // 게임 재시작 시 키보드 상태를 초기화하여 플레이어 조작이 가능하도록 함
+                keys.w = false;
+                keys.a = false;
+                keys.s = false;
+                keys.d = false;
+
+                // 기존에 생성된 모든 게임 오브젝트 제거
+                [...gameContainer.querySelectorAll('.game-object')].forEach(el => el.remove());
+                walls = []; // 배열 비우기
+                enemies = [];
+                bullets = [];
+                healthPacks = [];
+
+                updateScoreBoard(); // 점수판 업데이트
+                updateHealthBar(); // 체력바 업데이트
+                updateCoinBoard(); // 코인 보드 업데이트
+                updateShopButtons(); // 상점 버튼 업데이트
+            }
+
+            // 초기 게임 요소 생성 로직 (플레이어, 벽, 적, 체력 아이템)
+            function generateInitialGameElements() {
+                // 플레이어 생성 및 HTML 요소 연결
+                player.element = createGameObject(player.x, player.y, PLAYER_SIZE, PLAYER_SIZE, '▲', 'player');
+                
+                // 벽 생성 (무작위 위치, 플레이어 시작 지점에서 일정 거리 떨어지게 생성)
+                for (let i = 0; i < MAX_WALLS; i++) {
+                    let x, y;
+                    let attempts = 0;
+                    let objToPlace = { width: GRID_SIZE, height: GRID_SIZE }; // 벽의 임시 크기
+                    do {
+                        x = Math.floor(Math.random() * (GAME_WIDTH / GRID_SIZE)) * GRID_SIZE; // 격자 단위로 x 좌표 생성
+                        y = Math.floor(Math.random() * (GAME_HEIGHT / GRID_SIZE)) * GRID_SIZE; // 격자 단위로 y 좌표 생성
+                        attempts++;
+                        // FIX: 무한 루프 방지를 위한 시도 횟수 증가
+                        if (attempts > 200 && i < MAX_WALLS / 2) { // 초반 절반의 벽은 반드시 생성 시도
+                            // 200회 시도 후에도 적절한 위치를 찾지 못하면 강제로 현재 위치에 생성
+                            break; 
+                        } else if (attempts > 300) { // 나머지 벽은 더 많은 시도 후 포기
+                            break;
+                        }
+                    } while (checkOverlap({x, y, ...objToPlace}, player, walls, enemies, healthPacks, PLAYER_SAFE_ZONE_RADIUS)); 
+                    
+                    // 벽이 게임 영역 안에 있고, 유효한 위치에 생성될 수 있다면
+                    if (x >= 0 && x + GRID_SIZE <= GAME_WIDTH && y >= 0 && y + GRID_SIZE <= GAME_HEIGHT) {
+                        walls.push({ x, y, width: GRID_SIZE, height: GRID_SIZE, element: createGameObject(x, y, GRID_SIZE, GRID_SIZE, '█', 'wall') });
+                    }
+                }
+
+                // 적 생성 (현재 최대 적 개수만큼)
+                for (let i = 0; i < maxEnemies; i++) {
+                    spawnEnemy(true); // FIX: 초기 생성 플래그 전달
+                }
+
+                // 체력 아이템 생성 (최대 개수만큼)
+                for (let i = 0; i < MAX_HEALTH_PACKS; i++) {
+                    spawnHealthPack(true); // FIX: 초기 생성 플래그 전달
+                }
+            }
+
+            // 게임 오브젝트 (플레이어, 벽, 적 등) 생성 헬퍼 함수
+            function createGameObject(x, y, width, height, char, type) {
+                const element = document.createElement('div'); // 새로운 div 요소 생성
+                element.classList.add('game-object', type); // 'game-object' 클래스와 타입별 클래스 추가
+                element.innerHTML = char; // 특수문자 설정
+                element.style.width = width + 'px';
+                element.style.height = height + 'px';
+                element.style.left = x + 'px'; // x 좌표 설정
+                element.style.top = y + 'px'; // y 좌표 설정
+                element.style.fontSize = Math.min(width, height) * 0.8 + 'px'; // 폰트 크기 조정
+                element.style.lineHeight = height + 'px'; // 줄 높이 조정 (문자 세로 중앙 정렬)
+                gameContainer.appendChild(element); // 게임 컨테이너에 추가
+                return element; // 생성된 HTML 요소 반환
+            }
+
+            // 적 생성 함수
+            // isInitialSpawn: 게임 시작 시 호출되는 경우 true. 이때는 오브젝트 생성 실패 시 강제 생성 시도 횟수를 늘림.
+            function spawnEnemy(isInitialSpawn = false) {
+                let x, y;
+                let attempts = 0;
+                let objToPlace = { width: ENEMY_SIZE, height: ENEMY_SIZE }; // 적의 임시 크기
+                do {
+                    x = Math.floor(Math.random() * (GAME_WIDTH / ENEMY_SIZE)) * ENEMY_SIZE;
+                    y = Math.floor(Math.random() * (GAME_HEIGHT / ENEMY_SIZE)) * ENEMY_SIZE;
+                    attempts++;
+                    // FIX: 초기 생성 시에는 겹치지 않는 위치 찾기 시도 횟수를 늘리고, 실패해도 강제로 생성
+                    if (isInitialSpawn && attempts > 200) break; 
+                    else if (!isInitialSpawn && attempts > 100) return; // 일반 스폰 시 100회 실패하면 스폰 취소
+                } while (checkOverlap({x, y, ...objToPlace}, player, walls, enemies, healthPacks, PLAYER_SAFE_ZONE_RADIUS)); // 플레이어, 다른 벽, 적, 체력 팩과 PLAYER_SAFE_ZONE_RADIUS 이내로 겹치지 않게
+
+                const enemyChars = ['Ω', 'ζ', '¥']; // 다른 모양의 적 특수문자
+                const char = enemyChars[Math.floor(Math.random() * enemyChars.length)]; // 무작위로 선택
+                // 적 객체 생성 및 배열에 추가, 무작위 초기 이동 방향 설정
+                enemies.push({ 
+                    x, y, 
+                    width: ENEMY_SIZE, height: ENEMY_SIZE, 
+                    dx: Math.random() < 0.5 ? ENEMY_SPEED : -ENEMY_SPEED, 
+                    dy: Math.random() < 0.5 ? ENEMY_SPEED : -ENEMY_SPEED, 
+                    element: createGameObject(x, y, ENEMY_SIZE, ENEMY_SIZE, char, 'enemy') 
+                });
+            }
+
+            // 체력 아이템 생성 함수
+            // isInitialSpawn: 게임 시작 시 호출되는 경우 true. 이때는 오브젝트 생성 실패 시 강제 생성 시도 횟수를 늘림.
+            function spawnHealthPack(isInitialSpawn = false) {
+                let x, y;
+                let attempts = 0;
+                let objToPlace = { width: HEALTH_SIZE, height: HEALTH_SIZE }; // 체력 아이템의 임시 크기
+                do {
+                    x = Math.floor(Math.random() * (GAME_WIDTH / HEALTH_SIZE)) * HEALTH_SIZE;
+                    y = Math.floor(Math.random() * (GAME_HEIGHT / HEALTH_SIZE)) * HEALTH_SIZE;
+                    attempts++;
+                    // FIX: 초기 생성 시에는 겹치지 않는 위치 찾기 시도 횟수를 늘리고, 실패해도 강제로 생성
+                    if (isInitialSpawn && attempts > 200) break;
+                    else if (!isInitialSpawn && attempts > 100) return; // 일반 스폰 시 100회 실패하면 스폰 취소
+                } while (checkOverlap({x, y, ...objToPlace}, player, walls, enemies, healthPacks, PLAYER_SAFE_ZONE_RADIUS)); // 플레이어, 다른 벽, 적, 체력 팩과 PLAYER_SAFE_ZONE_RADIUS 이내로 겹치지 않게
+                
+                healthPacks.push({ x, y, width: HEALTH_SIZE, height: HEALTH_SIZE, element: createGameObject(x, y, HEALTH_SIZE, HEALTH_SIZE, '✚', 'health') });
+            }
+
+            // 게임 오버 처리 함수
+            function gameOver(message, reason) { // reason 인자 추가 (벽/체력)
+                gameActive = false; // 게임 비활성화
+                cancelAnimationFrame(animationFrameId); // 게임 루프 중단
+                gameOverMessage.innerHTML = message; // 게임 오버 메시지 설정
+                gameOverScreen.style.display = 'flex'; // 게임 오버 화면 표시
+                shopPanel.style.display = 'none'; // 상점 패널 숨김
+                adPanel.style.display = 'none'; // 광고 패널 숨김
+                premiumAdPanel.style.display = 'none'; // 프리미엄 광고 패널 숨김
+                questPanel.style.display = 'none'; // 퀘스트 패널 숨김
+                player.element.classList.remove('invincible'); // 플레이어 무적 상태 해제
+                bgMusic.src = ""; // 배경음악 정지
+                lastGameOverReason = reason; // 게임 오버 이유 저장
+
+                if (lastGameOverReason === 'wall') { // 벽 충돌로 인한 게임 오버일 경우에만
+                    watchAdForLifeButton.style.display = 'block'; // 광고 시청 부활 버튼 표시
+                } else {
+                    watchAdForLifeButton.style.display = 'none'; // 그 외의 경우 숨김
+                }
+            }
+
+            // --- 게임 루프 및 업데이트 ---
+
+            // 메인 게임 루프
+            function gameLoop() {
+                if (!gameActive) return; // 게임 비활성화 상태면 루프 중단
+
+                updatePlayer(); // 플레이어 업데이트
+                updateEnemies(); // 적 업데이트
+                updateBullets(); // 총알 업데이트
+                checkCollisions(); // 충돌 검사
+
+                animationFrameId = requestAnimationFrame(gameLoop); // 다음 프레임 요청 (반복)
+            }
+
+            // 플레이어 업데이트 (이동 및 경계 처리)
+            function updatePlayer() {
+                let newX = player.x;
+                let newY = player.y;
+
+                // WASD 키 입력에 따른 새 위치 계산
+                if (keys.w) newY -= PLAYER_SPEED;
+                if (keys.s) newY += PLAYER_SPEED;
+                if (keys.a) newX -= PLAYER_SPEED;
+                if (keys.d) newX += PLAYER_SPEED;
+
+                // 플레이어가 게임 영역을 벗어나지 않도록 제한
+                newX = Math.max(0, Math.min(GAME_WIDTH - PLAYER_SIZE, newX));
+                newY = Math.max(0, Math.min(GAME_HEIGHT - PLAYER_SIZE, newY));
+
+                // 벽 충돌 검사
+                for (let wall of walls) {
+                    // checkCollision 함수는 정확한 충돌 여부만 확인
+                    if (checkCollision({ x: newX, y: newY, width: PLAYER_SIZE, height: PLAYER_SIZE }, wall)) {
+                        if (wallImmunityCharges > 0) { // 벽 면역이 있는 경우
+                            wallImmunityCharges--; // 면역 횟수 감소
+                            console.log("벽 면역 사용! 남은 횟수: " + wallImmunityCharges); // 콘솔에 알림
+
+                            // 플레이어를 벽에서 벗어나도록 위치 조정 (충돌 방향에 따라 적절히 밀어냄)
+                            // 플레이어 이동 방향에 따라 적절히 벽 밖으로 밀어냄
+                            let oldPlayer = { x: player.x, y: player.y, width: PLAYER_SIZE, height: PLAYER_SIZE };
+                            let currentPotentialPlayer = { x: newX, y: newY, width: PLAYER_SIZE, height: PLAYER_SIZE };
+
+                            if (checkCollision({ x: currentPotentialPlayer.x, y: oldPlayer.y, width: PLAYER_SIZE, height: PLAYER_SIZE }, wall)) { // x축 방향으로 벽과 겹쳤는지 확인
+                                if (oldPlayer.x < wall.x) newX = wall.x - PLAYER_SIZE; // 플레이어가 벽 왼쪽에 있었으면 벽 왼쪽으로 밀기
+                                else newX = wall.x + wall.width; // 플레이어가 벽 오른쪽에 있었으면 벽 오른쪽으로 밀기
+                            }
+                            if (checkCollision({ x: oldPlayer.x, y: currentPotentialPlayer.y, width: PLAYER_SIZE, height: PLAYER_SIZE }, wall)) { // y축 방향으로 벽과 겹쳤는지 확인
+                                if (oldPlayer.y < wall.y) newY = wall.y - PLAYER_SIZE; // 플레이어가 벽 위에 있었으면 벽 위로 밀기
+                                else newY = wall.y + wall.height; // 플레이어가 벽 아래에 있었으면 벽 아래로 밀기
+                            }
+                            
+                            // 무적 프레임처럼 잠시 무적 상태 및 시각적 피드백
+                            player.isInvincible = true;
+                            player.element.classList.add('invincible'); // 빨간색으로 변경
+                            setTimeout(() => {
+                                player.isInvincible = false;
+                                player.element.classList.remove('invincible'); // 원래 색상으로 복구
+                            }, INVINCIBILITY_DURATION / 2); // 벽 면역 무적 시간은 짧게 적용
+                            
+                        } else { // 면역이 없는 경우 게임 오버
+                            gameOver("GG! 벽에 부딪혔습니다.", 'wall'); // 게임 오버 이유 전달
+                            return;
+                        }
+                    }
+                }
+                
+                player.x = newX; // 플레이어 x 좌표 업데이트
+                player.y = newY; // 플레이어 y 좌표 업데이트
+                player.element.style.left = player.x + 'px'; // HTML 요소 위치 업데이트
+                player.element.style.top = player.y + 'px';
+            }
+
+            // 적 업데이트 (이동 및 경계 처리)
+            function updateEnemies() {
+                enemies.forEach(enemy => {
+                    let newX = enemy.x + enemy.dx;
+                    let newY = enemy.y + enemy.dy;
+
+                    // 적이 게임 영역 경계에 닿으면 이동 방향 반전
+                    if (newX < 0 || newX + enemy.width > GAME_WIDTH) {
+                        enemy.dx *= -1;
+                        newX = enemy.x + enemy.dx; // 반전된 방향으로 다시 계산
+                    }
+                    if (newY < 0 || newY + enemy.height > GAME_HEIGHT) {
+                        enemy.dy *= -1;
+                        newY = enemy.y + enemy.dy; // 반전된 방향으로 다시 계산
+                    }
+
+                    enemy.x = newX; // 적 x 좌표 업데이트
+                    enemy.y = newY; // 적 y 좌표 업데이트
+                    enemy.element.style.left = enemy.x + 'px'; // HTML 요소 위치 업데이트
+                    enemy.element.style.top = enemy.y + 'px';
+                });
+            }
+
+            // 총알 업데이트 (이동 및 경계 처리)
+            function updateBullets() {
+                // 배열을 역순으로 반복하여 요소 제거 시 인덱스 문제 방지
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bullet = bullets[i];
+                    bullet.x += bullet.dx; // 총알 x 좌표 업데이트
+                    bullet.y += bullet.dy; // 총알 y 좌표 업데이트
+                    bullet.element.style.left = bullet.x + 'px'; // HTML 요소 위치 업데이트
+                    bullet.element.style.top = bullet.y + 'px';
+
+                    // 총알이 게임 영역 밖으로 나가면 제거
+                    if (bullet.x < -BULLET_SIZE || bullet.x > GAME_WIDTH + BULLET_SIZE || bullet.y < -BULLET_SIZE || bullet.y > GAME_HEIGHT + BULLET_SIZE) {
+                        bullet.element.remove(); // HTML 요소 제거
+                        bullets.splice(i, 1); // 배열에서 제거
+                    }
+                }
+            }
+
+            // 충돌 검사 로직
+            function checkCollisions() {
+                // 플레이어-적 충돌 검사
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    if (checkCollision(player, enemies[i])) {
+                        if (!player.isInvincible) { // 플레이어가 무적 상태가 아닐 때만 피해를 입음
+                            health--; // 체력 감소
+                            updateHealthBar(); // 체력바 업데이트
+                            // 피격 시 플레이어 무적 상태 활성화 및 시각적 피드백
+                            player.isInvincible = true;
+                            player.element.classList.add('invincible'); // 빨간색으로 변경
+                            setTimeout(() => {
+                                player.isInvincible = false;
+                                player.element.classList.remove('invincible'); // 원래 색상으로 복구
+                            }, INVINCIBILITY_DURATION);
+
+                            if (health <= 0) { // 체력이 0이 되면 게임 오버
+                                gameOver("GG, Lawl, Lmao! 모든 체력을 잃었습니다.", 'health'); // 게임 오버 이유 전달
+                                return;
+                            }
+                        }
+                        // 적은 충돌하면 항상 사라지고 새로 생성됨 (플레이어가 피해를 입었든 안 입었든)
+                        enemies[i].element.remove(); 
+                        enemies.splice(i, 1);
+                        // 적의 개수가 maxEnemies보다 적으면 새로 생성
+                        if (enemies.length < maxEnemies) { 
+                            spawnEnemy(); 
+                        }
+                    }
+                }
+
+                // 플레이어-체력 아이템 충돌 검사
+                for (let i = healthPacks.length - 1; i >= 0; i--) {
+                    if (checkCollision(player, healthPacks[i])) {
+                        health = currentMaxHealth; // 체력 초기화 (현재 최대 체력으로)
+                        updateHealthBar(); // 체력바 업데이트
+                        healthPacks[i].element.remove(); // 획득한 체력 아이템 HTML 요소 제거
+                        healthPacks.splice(i, 1); // 배열에서 제거
+                        spawnHealthPack(); // 새 체력 아이템을 무작위 새 위치에 생성
+                    }
+                }
+
+                // 총알-적 충돌 검사
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const bullet = bullets[i];
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const enemy = enemies[j];
+                        if (checkCollision(bullet, enemy)) {
+                            bullet.element.remove(); // 총알 HTML 요소 제거
+                            bullets.splice(i, 1); // 총알 배열에서 제거
+                            enemy.element.remove(); // 적 HTML 요소 제거
+                            enemies.splice(j, 1); // 적 배열에서 제거
+                            score += 10; // 점수 증가
+                            coins += 10; // 적을 죽이면 10 코인 획득
+                            
+                            updateScoreBoard(); // 점수판 업데이트
+                            updateCoinBoard(); // 코인 보드 업데이트
+                            updateShopButtons(); // 상점 버튼 활성화/비활성화 업데이트
+
+                            // 적의 최대 개수 동적 증가 로직 (기본 maxEnemies 5부터 시작)
+                            // 50점 증가마다 maxEnemies를 늘려줌
+                            if (score > 0 && Math.floor(score / ENEMY_INCREASE_INTERVAL) + 5 > maxEnemies) {
+                                maxEnemies++; // 50점 당 적 1마리씩 증가 (기본 5마리부터 시작)
+                                spawnEnemy(); // 적 개수가 증가했으니 바로 새 적 스폰
+                                console.log("적 증가! 현재 최대 적 수: " + maxEnemies);
+                            } else if (enemies.length < maxEnemies) { // 현재 적 수가 최대치보다 적으면 새로 스폰
+                                spawnEnemy(); // 제거된 적 자리에 새 적 생성
+                            }
+                            
+                            break; // 총알이 적에 맞았으므로 다음 총알 검사
+                        }
+                    }
+                }
+            }
+
+            // --- 유틸리티 함수 ---
+
+            // 두 오브젝트 간의 사각형 충돌 검사 함수
+            function checkCollision(obj1, obj2) { 
+                return obj1.x < obj2.x + obj2.width &&
+                       obj1.x + obj1.width > obj2.x &&
+                       obj1.y < obj2.y + obj2.height &&
+                       obj1.y + obj1.height > obj2.y;
+            }
+
+            // 오브젝트가 다른 여러 오브젝트와 겹치는지 확인하는 함수 (생성 시 사용)
+            // minDistance: 플레이어와의 최소 거리
+            function checkOverlap(newObj, playerObj, wallsArr, enemiesArr, healthPacksArr, minDistance) {
+                // 플레이어와의 최소 거리 확인 (중앙점 기준)
+                if (
+                    (Math.abs((newObj.x + newObj.width / 2) - (playerObj.x + playerObj.width / 2)) < (minDistance)) &&
+                    (Math.abs((newObj.y + newObj.height / 2) - (playerObj.y + playerObj.height / 2)) < (minDistance))
+                ) {
+                    return true;
+                }
+                
+                // 다른 벽과의 충돌 확인
+                for (const wall of wallsArr) {
+                    if (checkCollision(newObj, wall)) return true;
+                }
+                // 다른 적과의 충돌 확인
+                for (const enemy of enemiesArr) {
+                    if (checkCollision(newObj, enemy)) return true;
+                }
+                // 다른 체력 팩과의 충돌 확인
+                for (const healthPack of healthPacksArr) {
+                    if (checkCollision(newObj, healthPack)) return true;
+                }
+                return false; // 어떤 오브젝트와도 겹치지 않음
+            }
+
+            // 점수판 업데이트 함수
+            function updateScoreBoard() {
+                scoreBoard.textContent = `점수: ${score}`;
+            }
+
+            // 코인 보드 업데이트 함수
+            function updateCoinBoard() {
+                coinBoard.textContent = `코인: ${coins}`;
+            }
+
+            // 체력바 업데이트 함수 (하트 모양으로 표시)
+            function updateHealthBar() {
+                let hearts = '';
+                for (let i = 0; i < currentMaxHealth; i++) { // 현재 최대 체력에 따라 하트 개수 변경
+                    hearts += (i < health) ? '♥' : '♡'; // 현재 체력만큼 채워진 하트, 나머지는 빈 하트
+                }
+                healthBar.textContent = `체력: ${hearts}`;
+            }
+
+            // --- 상점 기능 ---
+
+            // 상점 버튼 상태 업데이트 및 텍스트 변경
+            function updateShopButtons() {
+                buyHealthButton.disabled = coins < healthUpgradeCost;
+                buyHealthButton.innerHTML = `체력 증가 +3 <span class="shop-item-cost" id="healthCost">${healthUpgradeCost}c</span>`;
+
+                buyAttackSpeedButton.disabled = coins < attackSpeedUpgradeCost || currentBulletCooldown <= 50; // 쿨타임 최소 50ms 제한
+                buyAttackSpeedButton.innerHTML = `공격 속도 증가 <span class="shop-item-cost" id="attackSpeedCost">${attackSpeedUpgradeCost}c</span>`;
+
+                buyExtraLifeButton.disabled = coins < extraLifeCost;
+                buyExtraLifeButton.innerHTML = `벽 목숨 +1 <span class="shop-item-cost" id="extraLifeCost">${extraLifeCost}c</span>`;
+            }
+
+            // 체력 증가 구매
+            buyHealthButton.addEventListener('click', () => {
+                if (coins >= healthUpgradeCost) {
+                    coins -= healthUpgradeCost;
+                    currentMaxHealth += 3; // 최대 체력 3 증가
+                    health = currentMaxHealth; // 현재 체력도 최대치로 회복
+                    healthUpgradeCost = Math.floor(healthUpgradeCost * 1.5); // 다음 구매 비용 증가
+                    updateCoinBoard();
+                    updateHealthBar();
+                    updateShopButtons();
+                    console.log("체력 증가 구매! 현재 최대 체력: " + currentMaxHealth);
+                }
+            });
+
+            // 공격 속도 증가 구매
+            buyAttackSpeedButton.addEventListener('click', () => {
+                if (coins >= attackSpeedUpgradeCost && currentBulletCooldown > 50) { // 쿨타임 최소 50ms 제한
+                    coins -= attackSpeedUpgradeCost;
+                    currentBulletCooldown = Math.max(50, currentBulletCooldown - 20 - (attackSpeedLevel * 5)); // 쿨타임 감소, 최소 50ms
+                    attackSpeedLevel++;
+                    attackSpeedUpgradeCost = Math.floor(attackSpeedUpgradeCost * 1.7); // 다음 구매 비용 증가
+                    updateCoinBoard();
+                    updateShopButtons();
+                    console.log("공격 속도 증가 구매! 현재 쿨타임: " + currentBulletCooldown + "ms");
+                }
+            });
+
+            // 목숨 추가 구매
+            buyExtraLifeButton.addEventListener('click', () => {
+                if (coins >= extraLifeCost) {
+                    coins -= extraLifeCost;
+                    wallImmunityCharges += 1; // 벽 면역 횟수 1 증가
+                    extraLifeCost = Math.floor(extraLifeCost * 2); // 다음 구매 비용 증가
+                    updateCoinBoard();
+                    updateShopButtons();
+                    console.log("벽 목숨 구매! 현재 남은 횟수: " + wallImmunityCharges);
+                }
+            });
+
+            // --- 이벤트 리스너 ---
+
+            // 키보드 누름 이벤트
+            document.addEventListener('keydown', (e) => {
+                // 게임 활성화 상태이거나, How to Play 화면, 광고 화면이 아닐 때만 처리
+                if (gameActive || (startScreen.style.display === 'flex' && howToPlayScreen.style.display === 'none')) { 
+                    if (e.key === 'w') keys.w = true;
+                    if (e.key === 'a') keys.a = true;
+                    if (e.key === 's') keys.s = true;
+                    if (e.key === 'd') keys.d = true;
+                }
+            });
+
+            // 키보드 떼기 이벤트
+            document.addEventListener('keyup', (e) => {
+                if (gameActive || (startScreen.style.display === 'flex' && howToPlayScreen.style.display === 'none')) { 
+                    if (e.key === 'w') keys.w = false;
+                    if (e.key === 'a') keys.a = false;
+                    if (e.key === 's') keys.s = false;
+                    if (e.key === 'd') keys.d = false;
+                }
+            });
+
+            // 마우스 클릭 이벤트
+            document.addEventListener('mousedown', (e) => {
+                if (gameActive && e.button === 0) { // 게임 활성화 상태이고 왼쪽 마우스 버튼 클릭 시
+                    const currentTime = Date.now();
+                    // 쿨타임 확인 후 총알 발사 (현재 쿨타임 변수 사용)
+                    if (currentTime - lastShotTime > currentBulletCooldown) {
+                        lastShotTime = currentTime;
+                        shootBullet(); // 총알 발사 함수 호출
+                    }
+                }
+            });
+
+            // 총알 발사 함수
+            function shootBullet() {
+                let dx = 0; // 총알 x 방향
+                let dy = 0; // 총알 y 방향
+
+                // 플레이어의 현재 이동 방향을 기반으로 총알 방향 결정
+                // WASD 키 중 마지막으로 눌린 키 또는 조합된 키 방향
+                if (keys.w) dy = -1;
+                else if (keys.s) dy = 1;
+
+                if (keys.a) dx = -1;
+                else if (keys.d) dx = 1;
+
+                // 아무 이동 키도 눌리지 않았을 경우 (기본 방향: 위쪽)
+                if (dx === 0 && dy === 0) {
+                    dy = -1; // 기본적으로 위쪽으로 발사
+                }
+
+                // 대각선 이동 시 속도 일정하게 유지하기 위해 방향 벡터 정규화
+                const magnitude = Math.sqrt(dx * dx + dy * dy);
+                if (magnitude > 0) {
+                    dx /= magnitude;
+                    dy /= magnitude;
+                }
+
+                // 총알 객체 생성
+                const bullet = {
+                    x: player.x + PLAYER_SIZE / 2 - BULLET_SIZE / 2, // 플레이어 중앙에서 발사
+                    y: player.y + PLAYER_SIZE / 2 - BULLET_SIZE / 2, // 플레이어 중앙에서 발사
+                    width: BULLET_SIZE,
+                    height: BULLET_SIZE,
+                    dx: dx * BULLET_SPEED, // 총알 속도 적용
+                    dy: dy * BULLET_SPEED, // 총알 속도 적용
+                    element: createGameObject(0, 0, BULLET_SIZE, BULLET_SIZE, '.', 'bullet') // 총알 HTML 요소 생성
+                };
+                bullets.push(bullet); // 총알 배열에 추가
+            }
+
+            // 초기 설정 (페이지 로드 시 시작 화면 표시)
+            window.onload = () => {
+                startScreen.style.display = 'flex'; // 시작 화면 표시
+                howToPlayScreen.style.display = 'none'; // How to Play 화면 숨김
+                gameOverScreen.style.display = 'none'; // 게임 오버 화면 숨김
+                shopPanel.style.display = 'none'; // 상점 패널 숨김 (게임 시작 시 표시)
+                adPanel.style.display = 'none'; // 일반 광고 패널 숨김 (게임 시작 시 표시)
+                premiumAdPanel.style.display = 'none'; // 프리미엄 광고 패널 숨김 (게임 시작 시 표시)
+                questPanel.style.display = 'none'; // 퀘스트 패널 숨김 (게임 시작 시 표시)
+                adDisplayScreen.style.display = 'none'; // 광고 시청 화면 숨김
+                animatedText.style.display = 'block'; // 애니메이션 텍스트 표시
+                updateScoreBoard(); // 점수판 초기화
+                updateCoinBoard(); // 코인 보드 초기화
+                updateHealthBar(); // 체력바 초기화
+                updateShopButtons(); // 상점 버튼 초기 상태 업데이트
+            };
+        </script>
+    </div>
+</body>
+</html>
